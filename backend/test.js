@@ -1,14 +1,14 @@
-const mongoose = require("mongoose");
-require("dotenv").config();
+import mongoose from "mongoose";
+import dotenv from "dotenv";
 
-mongoose
-  .connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log("✅ Connected");
-    process.exit(0);
-  })
-  .catch((err) => {
-    console.log("❌ Error:");
-    console.log(err);
-    process.exit(1);
-  });
+dotenv.config();
+
+try {
+  console.log("URI:", process.env.MONGODB_URI);
+
+  await mongoose.connect(process.env.MONGODB_URI);
+
+  console.log("✅ Connected Successfully");
+} catch (error) {
+  console.error(error);
+}
