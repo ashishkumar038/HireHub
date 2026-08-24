@@ -1,4 +1,37 @@
+import { useEffect, useState } from "react";
+
 function Dashboard({ user }) {
+  const [jobs, setJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const fetchJobs = async () => {
+    try {
+      const response = await fetch(
+        "http://localhost:5000/api/jobs"
+      );
+
+      const data = await response.json();
+
+      console.log("Jobs response:", data);
+
+      if (data.success) {
+        setJobs(data.jobs);
+      } else {
+        setError(data.message || "Failed to load jobs");
+      }
+    } catch (error) {
+      console.log(error);
+      setError("Server error while loading jobs");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchJobs();
+  }, []);
+
   const handleLogout = async () => {
     try {
       const response = await fetch(
@@ -11,11 +44,8 @@ function Dashboard({ user }) {
 
       const data = await response.json();
 
-      console.log(data);
-
       if (data.success) {
         alert("Logged out successfully");
-
         window.location.href = "/";
       }
     } catch (error) {
@@ -53,17 +83,54 @@ function Dashboard({ user }) {
         Search
       </button>
 
-      <h2>Recommended Jobs</h2>
+      <hr />
 
-      <h3>Frontend Developer</h3>
-      <p>Company: Tech Company</p>
-      <p>Location: Remote</p>
-      <button>View Job</button>
+      <h2>Available Jobs</h2>
 
-      <h3>Backend Developer</h3>
-      <p>Company: Software Company</p>
-      <p>Location: Chandigarh</p>
-      <button>View Job</button>
+      {loading && <p>Loading jobs...</p>}
+
+      {error && <p>{error}</p>}
+
+      {!loading && !error && jobs.length === 0 && (
+        <p>No jobs available.</p>
+      )}
+
+      {!loading &&
+        !error &&
+        jobs.map((job) => (
+          <div key={job._id}>
+            <h3>{job.title}</h3>
+
+            <p>
+              <strong>Company:</strong> {job.company}
+            </p>
+
+            <p>
+              <strong>Location:</strong> {job.location}
+            </p>
+
+            <p>
+              <strong>Salary:</strong>{" "}
+              {job.salary || "Not specified"}
+            </p>
+
+            <p>
+              <strong>Description:</strong>{" "}
+              {job.description}
+            </p>
+
+            <p>
+              <strong>Skills:</strong>{" "}
+              {job.skills?.join(", ")}
+            </p>
+
+            <button>
+              View Job
+            </button>
+
+            <hr />
+          </div>
+        ))}
     </div>
   );
 }
