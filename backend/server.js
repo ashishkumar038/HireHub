@@ -6,11 +6,13 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/auth.route.js";
 import jobRoutes from "./routes/job.route.js";
+import applicationRoutes from "./routes/application.route.js";
 
 dotenv.config();
 
 const app = express();
 
+// CORS
 app.use(
   cors({
     origin: "http://localhost:5173",
@@ -18,13 +20,19 @@ app.use(
   })
 );
 
+// Middleware
 app.use(express.json());
 app.use(cookieParser());
 
+// Routes
 app.use("/api/auth", authRoutes);
 app.use("/api/jobs", jobRoutes);
+app.use("/api/applications", applicationRoutes);
+
+// Database
 connectDB();
 
+// Server
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
