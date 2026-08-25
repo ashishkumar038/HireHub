@@ -3,6 +3,7 @@ import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import { useAuth } from "./context/AuthContext";
 import Dashboard from "./pages/student/Dashboard";
+import RecruiterDashboard from "./pages/recruiter/RecruiterDashboard";
 import "./App.css";
 
 function App() {
@@ -15,11 +16,11 @@ function App() {
     return <h2>Loading...</h2>;
   }
 
+  // Login Page
   if (showLogin) {
     return (
       <div>
         <Login />
-
         <button onClick={() => setShowLogin(false)}>
           Back to Home
         </button>
@@ -27,11 +28,11 @@ function App() {
     );
   }
 
+  // Register Page
   if (showRegister) {
     return (
       <div>
         <Register />
-
         <button onClick={() => setShowRegister(false)}>
           Back to Home
         </button>
@@ -60,10 +61,10 @@ function App() {
             in one simple platform.
           </p>
 
-          <button>
-            Find Jobs
-          </button>
+          <button>Find Jobs</button>
         </>
+      ) : user.role === "recruiter" ? (
+        <RecruiterDashboard user={user} />
       ) : (
         <Dashboard user={user} />
       )}
