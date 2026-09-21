@@ -6,7 +6,8 @@ function Dashboard({ user }) {
   const [selectedJob, setSelectedJob] = useState(null);
 
   const [applications, setApplications] = useState([]);
-  const [applicationsLoading, setApplicationsLoading] = useState(true);
+  const [applicationsLoading, setApplicationsLoading] =
+    useState(true);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -122,7 +123,6 @@ function Dashboard({ user }) {
       if (data.success) {
         alert("Application submitted successfully");
 
-        // Reload applications
         await fetchApplications();
       } else {
         alert(data.message);
@@ -147,6 +147,48 @@ function Dashboard({ user }) {
       )
     );
   });
+
+  // Check application status step
+  const isStepCompleted = (currentStatus, step) => {
+    const statusOrder = [
+      "applied",
+      "shortlisted",
+      "interview",
+      "selected",
+    ];
+
+    const currentIndex =
+      statusOrder.indexOf(currentStatus);
+
+    const stepIndex = statusOrder.indexOf(step);
+
+    return stepIndex <= currentIndex;
+  };
+
+  // Get readable status
+  const getStatusLabel = (status) => {
+    if (status === "applied") {
+      return "Applied";
+    }
+
+    if (status === "shortlisted") {
+      return "Shortlisted";
+    }
+
+    if (status === "interview") {
+      return "Interview";
+    }
+
+    if (status === "selected") {
+      return "Selected";
+    }
+
+    if (status === "rejected") {
+      return "Rejected";
+    }
+
+    return status;
+  };
 
   return (
     <div>
@@ -314,9 +356,62 @@ function Dashboard({ user }) {
               {application.job?.location}
             </p>
 
+            {/* Application Status */}
+            <h4>Application Status</h4>
+
+            {application.status === "rejected" ? (
+              <div>
+                <p>✓ Applied</p>
+                <p>✓ Application Reviewed</p>
+                <p>✕ Rejected</p>
+              </div>
+            ) : (
+              <div>
+                <p>
+                  {isStepCompleted(
+                    application.status,
+                    "applied"
+                  )
+                    ? "✓"
+                    : "○"}{" "}
+                  Applied
+                </p>
+
+                <p>
+                  {isStepCompleted(
+                    application.status,
+                    "shortlisted"
+                  )
+                    ? "✓"
+                    : "○"}{" "}
+                  Shortlisted
+                </p>
+
+                <p>
+                  {isStepCompleted(
+                    application.status,
+                    "interview"
+                  )
+                    ? "✓"
+                    : "○"}{" "}
+                  Interview
+                </p>
+
+                <p>
+                  {isStepCompleted(
+                    application.status,
+                    "selected"
+                  )
+                    ? "✓"
+                    : "○"}{" "}
+                  Selected
+                </p>
+              </div>
+            )}
+
             <p>
-              <strong>Status:</strong>{" "}
-              {application.status}
+              <strong>Current Status:</strong>{" "}
+              {getStatusLabel(application.status)}
             </p>
 
             <p>
