@@ -22,11 +22,22 @@ function RecruiterDashboard({ user }) {
   // Applicants
   const [selectedJob, setSelectedJob] = useState(null);
   const [applicants, setApplicants] = useState([]);
-  const [applicantsLoading, setApplicantsLoading] = useState(false);
+  const [applicantsLoading, setApplicantsLoading] =
+    useState(false);
+
+  // =========================
+  // DAY 14 STATISTICS
+  // =========================
+
+  const [totalApplicants, setTotalApplicants] = useState(0);
+  const [selectedCandidates, setSelectedCandidates] =
+    useState(0);
+  const [statsLoading, setStatsLoading] = useState(true);
 
   // =========================
   // GET RECRUITER'S JOBS
   // =========================
+
   const fetchJobs = async () => {
     try {
       setJobsLoading(true);
@@ -47,33 +58,94 @@ function RecruiterDashboard({ user }) {
         );
 
         setJobs(myJobs);
+
+        return myJobs;
       } else {
         setMessage(
           data.message || "Failed to load jobs"
         );
+
+        return [];
       }
     } catch (error) {
       console.log(error);
+
       setMessage(
         "Server error while loading jobs"
       );
+
+      return [];
     } finally {
       setJobsLoading(false);
     }
   };
 
   // =========================
-  // LOAD JOBS
+  // GET RECRUITER STATISTICS
   // =========================
-  useEffect(() => {
-    if (user?._id) {
-      fetchJobs();
+
+  const fetchStatistics = async (myJobs) => {
+    try {
+      setStatsLoading(true);
+
+      let applicantsCount = 0;
+      let selectedCount = 0;
+
+      for (const job of myJobs) {
+        const response = await fetch(
+          `http://localhost:5000/api/applications/job/${job._id}`,
+          {
+            credentials: "include",
+          }
+        );
+
+        const data = await response.json();
+
+        if (data.success) {
+          const jobApplications =
+            data.applications || [];
+
+          applicantsCount += jobApplications.length;
+
+          selectedCount +=
+            jobApplications.filter(
+              (application) =>
+                application.status === "selected"
+            ).length;
+        }
+      }
+
+      setTotalApplicants(applicantsCount);
+      setSelectedCandidates(selectedCount);
+    } catch (error) {
+      console.log(error);
+    } finally {
+      setStatsLoading(false);
     }
+  };
+
+  // =========================
+  // LOAD JOBS + STATISTICS
+  // =========================
+
+  useEffect(() => {
+    const loadDashboard = async () => {
+      if (!user?._id) {
+        return;
+      }
+
+      const myJobs = await fetchJobs();
+
+      await fetchStatistics(myJobs);
+    };
+
+    loadDashboard();
   }, [user?._id]);
 
   // =========================
   // CLEAR FORM
   // =========================
+
   const clearForm = () => {
     setTitle("");
     setCompany("");
@@ -86,6 +158,7 @@ function RecruiterDashboard({ user }) {
   // =========================
   // CREATE JOB
   // =========================
+
   const handleCreateJob = async (e) => {
     e.preventDefault();
 
@@ -135,14 +208,18 @@ function RecruiterDashboard({ user }) {
 
         setShowCreateJob(false);
 
-        await fetchJobs();
+        const myJobs = await fetchJobs();
+
+        await fetchStatistics(myJobs);
       } else {
         setMessage(
-          data.message || "Failed to create job"
+          data.message ||
+            "Failed to create job"
         );
       }
     } catch (error) {
       console.log(error);
+
       setMessage(
         "Server error while creating job"
       );
@@ -154,6 +231,7 @@ function RecruiterDashboard({ user }) {
   // =========================
   // START EDITING
   // =========================
+
   const handleEditClick = (job) => {
     setEditingJob(job);
 
@@ -174,6 +252,7 @@ function RecruiterDashboard({ user }) {
   // =========================
   // UPDATE JOB
   // =========================
+
   const handleUpdateJob = async (e) => {
     e.preventDefault();
 
@@ -227,10 +306,13 @@ function RecruiterDashboard({ user }) {
 
         setEditingJob(null);
 
-        await fetchJobs();
+        const myJobs = await fetchJobs();
+
+        await fetchStatistics(myJobs);
       } else {
         setMessage(
-          data.message || "Failed to update job"
+          data.message ||
+            "Failed to update job"
         );
       }
     } catch (error) {
@@ -247,6 +329,7 @@ function RecruiterDashboard({ user }) {
   // =========================
   // DELETE JOB
   // =========================
+
   const handleDeleteJob = async (jobId) => {
     const confirmDelete = window.confirm(
       "Are you sure you want to delete this job?"
@@ -277,7 +360,6 @@ function RecruiterDashboard({ user }) {
           "Job deleted successfully"
         );
 
-        // If deleted job was selected
         if (
           selectedJob?._id === jobId
         ) {
@@ -285,10 +367,13 @@ function RecruiterDashboard({ user }) {
           setApplicants([]);
         }
 
-        await fetchJobs();
+        const myJobs = await fetchJobs();
+
+        await fetchStatistics(myJobs);
       } else {
         setMessage(
-          data.message || "Failed to delete job"
+          data.message ||
+            "Failed to delete job"
         );
       }
     } catch (error) {
@@ -303,7 +388,10 @@ function RecruiterDashboard({ user }) {
   // =========================
   // VIEW APPLICANTS
   // =========================
-  const handleViewApplicants = async (job) => {
+
+  const handleViewApplicants = async (
+    job
+  ) => {
     setSelectedJob(job);
 
     setApplicants([]);
@@ -348,70 +436,74 @@ function RecruiterDashboard({ user }) {
     }
   };
 
-  // ======================================================
-// UPDATE APPLICATION STATUS
-// ======================================================
+  // =========================
+  // UPDATE APPLICATION STATUS
+  // =========================
 
-const handleUpdateApplicationStatus = async (
-  applicationId,
-  status
-) => {
-  try {
-    const response = await fetch(
-      `http://localhost:5000/api/applications/${applicationId}/status`,
-      {
-        method: "PUT",
+  const handleUpdateApplicationStatus = async (
+    applicationId,
+    status
+  ) => {
+    try {
+      const response = await fetch(
+        `http://localhost:5000/api/applications/${applicationId}/status`,
+        {
+          method: "PUT",
 
-        headers: {
-          "Content-Type": "application/json",
-        },
+          headers: {
+            "Content-Type": "application/json",
+          },
 
-        credentials: "include",
+          credentials: "include",
 
-        body: JSON.stringify({
-          status,
-        }),
-      }
-    );
-
-    const data = await response.json();
-
-    console.log(
-      "Update application status:",
-      data
-    );
-
-    if (data.success) {
-      setMessage(
-        "Application status updated successfully"
+          body: JSON.stringify({
+            status,
+          }),
+        }
       );
 
-      // Refresh applicants
-      if (selectedJob) {
-        await handleViewApplicants(
-          selectedJob
+      const data = await response.json();
+
+      console.log(
+        "Update application status:",
+        data
+      );
+
+      if (data.success) {
+        setMessage(
+          "Application status updated successfully"
+        );
+
+        // Refresh applicants
+        if (selectedJob) {
+          await handleViewApplicants(
+            selectedJob
+          );
+        }
+
+        // Refresh dashboard statistics
+        const myJobs = await fetchJobs();
+
+        await fetchStatistics(myJobs);
+      } else {
+        setMessage(
+          data.message ||
+            "Failed to update application status"
         );
       }
-    } else {
+    } catch (error) {
+      console.log(error);
+
       setMessage(
-        data.message ||
-          "Failed to update application status"
+        "Server error while updating application status"
       );
     }
-  } catch (error) {
-    console.log(error);
-
-    setMessage(
-      "Server error while updating application status"
-    );
-  }
-};
-
-
+  };
 
   // =========================
   // CLOSE APPLICANTS
   // =========================
+
   const handleCloseApplicants = () => {
     setSelectedJob(null);
     setApplicants([]);
@@ -421,6 +513,7 @@ const handleUpdateApplicationStatus = async (
   // =========================
   // LOGOUT
   // =========================
+
   const handleLogout = async () => {
     try {
       const response = await fetch(
@@ -478,6 +571,35 @@ const handleUpdateApplicationStatus = async (
       <hr />
 
       {/* =========================
+          DAY 14 STATISTICS
+      ========================= */}
+
+      <h2>Dashboard Overview</h2>
+
+      {statsLoading ? (
+        <p>Loading statistics...</p>
+      ) : (
+        <div>
+          <div>
+            <h3>Total Jobs</h3>
+            <p>{jobs.length}</p>
+          </div>
+
+          <div>
+            <h3>Total Applicants</h3>
+            <p>{totalApplicants}</p>
+          </div>
+
+          <div>
+            <h3>Selected Candidates</h3>
+            <p>{selectedCandidates}</p>
+          </div>
+        </div>
+      )}
+
+      <hr />
+
+      {/* =========================
           MANAGE JOBS
       ========================= */}
 
@@ -512,9 +634,7 @@ const handleUpdateApplicationStatus = async (
       {showCreateJob &&
         !editingJob && (
           <div>
-            <h2>
-              Create New Job
-            </h2>
+            <h2>Create New Job</h2>
 
             <form
               onSubmit={
@@ -627,9 +747,7 @@ const handleUpdateApplicationStatus = async (
 
       {editingJob && (
         <div>
-          <h2>
-            Edit Job
-          </h2>
+          <h2>Edit Job</h2>
 
           <form
             onSubmit={
@@ -753,9 +871,7 @@ const handleUpdateApplicationStatus = async (
           MY POSTED JOBS
       ========================= */}
 
-      <h2>
-        My Posted Jobs
-      </h2>
+      <h2>My Posted Jobs</h2>
 
       {jobsLoading && (
         <p>
@@ -865,124 +981,156 @@ const handleUpdateApplicationStatus = async (
           </div>
         ))}
 
-     {/* ======================================================
-    APPLICANTS
-====================================================== */}
+      {/* =========================
+          APPLICANTS
+      ========================= */}
 
-{selectedJob && (
-  <div>
-    <hr />
+      {selectedJob && (
+        <div>
+          <hr />
 
-    <h2>Applicants</h2>
+          <h2>Applicants</h2>
 
-    <h3>{selectedJob.title}</h3>
-
-    <p>
-      <strong>Company:</strong>{" "}
-      {selectedJob.company}
-    </p>
-
-    <button
-      onClick={handleCloseApplicants}
-    >
-      Close
-    </button>
-
-    <hr />
-
-    {applicantsLoading && (
-      <p>Loading applicants...</p>
-    )}
-
-    {!applicantsLoading &&
-      applicants.length === 0 && (
-        <p>No applicants yet.</p>
-      )}
-
-    {!applicantsLoading &&
-      applicants.length > 0 &&
-      applicants.map((application) => (
-        <div key={application._id}>
           <h3>
-            {application.applicant?.name ||
-              "Unknown Applicant"}
+            {selectedJob.title}
           </h3>
 
           <p>
-            <strong>Email:</strong>{" "}
-            {application.applicant?.email ||
-              "Not available"}
+            <strong>
+              Company:
+            </strong>{" "}
+            {selectedJob.company}
           </p>
 
-          <p>
-            <strong>Role:</strong>{" "}
-            {application.applicant?.role ||
-              "jobseeker"}
-          </p>
-
-          <p>
-            <strong>Status:</strong>{" "}
-            {application.status}
-          </p>
-
-          <p>
-            <strong>Applied On:</strong>{" "}
-            {new Date(
-              application.createdAt
-            ).toLocaleDateString()}
-          </p>
-
-          {/* Status Buttons */}
-
           <button
-            onClick={() =>
-              handleUpdateApplicationStatus(
-                application._id,
-                "shortlisted"
-              )
+            onClick={
+              handleCloseApplicants
             }
           >
-            Shortlist
-          </button>
-
-          <button
-            onClick={() =>
-              handleUpdateApplicationStatus(
-                application._id,
-                "interview"
-              )
-            }
-          >
-            Interview
-          </button>
-
-          <button
-            onClick={() =>
-              handleUpdateApplicationStatus(
-                application._id,
-                "selected"
-              )
-            }
-          >
-            Select
-          </button>
-
-          <button
-            onClick={() =>
-              handleUpdateApplicationStatus(
-                application._id,
-                "rejected"
-              )
-            }
-          >
-            Reject
+            Close
           </button>
 
           <hr />
+
+          {applicantsLoading && (
+            <p>
+              Loading applicants...
+            </p>
+          )}
+
+          {!applicantsLoading &&
+            applicants.length === 0 && (
+              <p>
+                No applicants yet.
+              </p>
+            )}
+
+          {!applicantsLoading &&
+            applicants.length > 0 &&
+            applicants.map(
+              (application) => (
+                <div
+                  key={
+                    application._id
+                  }
+                >
+                  <h3>
+                    {application
+                      .applicant
+                      ?.name ||
+                      "Unknown Applicant"}
+                  </h3>
+
+                  <p>
+                    <strong>
+                      Email:
+                    </strong>{" "}
+                    {application
+                      .applicant
+                      ?.email ||
+                      "Not available"}
+                  </p>
+
+                  <p>
+                    <strong>
+                      Role:
+                    </strong>{" "}
+                    {application
+                      .applicant
+                      ?.role ||
+                      "jobseeker"}
+                  </p>
+
+                  <p>
+                    <strong>
+                      Status:
+                    </strong>{" "}
+                    {
+                      application.status
+                    }
+                  </p>
+
+                  <p>
+                    <strong>
+                      Applied On:
+                    </strong>{" "}
+                    {new Date(
+                      application.createdAt
+                    ).toLocaleDateString()}
+                  </p>
+
+                  {/* Status Buttons */}
+
+                  <button
+                    onClick={() =>
+                      handleUpdateApplicationStatus(
+                        application._id,
+                        "shortlisted"
+                      )
+                    }
+                  >
+                    Shortlist
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      handleUpdateApplicationStatus(
+                        application._id,
+                        "interview"
+                      )
+                    }
+                  >
+                    Interview
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      handleUpdateApplicationStatus(
+                        application._id,
+                        "selected"
+                      )
+                    }
+                  >
+                    Select
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      handleUpdateApplicationStatus(
+                        application._id,
+                        "rejected"
+                      )
+                    }
+                  >
+                    Reject
+                  </button>
+
+                  <hr />
+                </div>
+              )
+            )}
         </div>
-      ))}
-  </div>
-)}
+      )}
     </div>
   );
 }
