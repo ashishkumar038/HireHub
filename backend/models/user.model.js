@@ -24,22 +24,30 @@ const userSchema = new mongoose.Schema(
 
     role: {
       type: String,
-      enum: ["jobseeker", "recruiter"],
+      enum: ["student", "jobseeker", "recruiter"],
       default: "jobseeker",
-      required: true,
     },
 
+    // Student skills
     skills: [
       {
         type: String,
       },
     ],
 
+    // Student education
+    education: {
+      type: String,
+      default: "",
+    },
+
+    // Resume
     resume: {
       type: String,
       default: "",
     },
 
+    // Profile photo
     profilePhoto: {
       type: String,
       default: "",
