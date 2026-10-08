@@ -77,3 +77,43 @@ export const updateProfile = async (req, res) => {
     });
   }
 };
+
+
+
+// Upload Resume
+export const uploadResume = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select a PDF resume",
+      });
+    }
+
+    const user = await User.findById(req.user._id);
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "User not found",
+      });
+    }
+
+    user.resume = `/uploads/resumes/${req.file.filename}`;
+
+    await user.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Resume uploaded successfully",
+      resume: user.resume,
+    });
+  } catch (error) {
+    console.log(error);
+
+    res.status(500).json({
+      success: false,
+      message: "Resume upload failed",
+    });
+  }
+};

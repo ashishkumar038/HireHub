@@ -1052,14 +1052,49 @@ function RecruiterDashboard({ user }) {
                   </p>
 
                   <p>
-                    <strong>
-                      Role:
-                    </strong>{" "}
-                    {application
-                      .applicant
-                      ?.role ||
-                      "jobseeker"}
-                  </p>
+  <strong>Role:</strong>{" "}
+  {application.applicant?.role || "jobseeker"}
+</p>
+
+<p>
+  <strong>Education:</strong>{" "}
+  {application.applicant?.education ||
+    "Not provided"}
+</p>
+
+<p>
+  <strong>Skills:</strong>{" "}
+  {application.applicant?.skills?.length > 0
+    ? application.applicant.skills.join(", ")
+    : "No skills added"}
+</p>
+
+<p>
+  <strong>Resume:</strong>{" "}
+
+  {application.applicant?.resume ? (
+    <>
+      <a
+        href={`http://localhost:5000${application.applicant.resume}`}
+        target="_blank"
+        rel="noreferrer"
+      >
+        View Resume
+      </a>
+
+      {" | "}
+
+      <a
+        href={`http://localhost:5000${application.applicant.resume}`}
+        download
+      >
+        Download Resume
+      </a>
+    </>
+  ) : (
+    "No resume uploaded"
+  )}
+</p>
 
                   <p>
                     <strong>

@@ -29,6 +29,17 @@ function Dashboard({ user }) {
     useState("");
 
   // =========================
+  // DAY 16 - RESUME
+  // =========================
+
+  const [resumeFile, setResumeFile] = useState(null);
+  const [resumeUrl, setResumeUrl] = useState("");
+  const [resumeLoading, setResumeLoading] =
+    useState(false);
+  const [resumeMessage, setResumeMessage] =
+    useState("");
+
+  // =========================
   // GET ALL JOBS
   // =========================
 
@@ -51,6 +62,7 @@ function Dashboard({ user }) {
       }
     } catch (error) {
       console.log(error);
+
       setError(
         "Server error while loading jobs"
       );
@@ -120,6 +132,11 @@ function Dashboard({ user }) {
 
         setSkills(
           data.user.skills?.join(", ") || ""
+        );
+
+        // Resume
+        setResumeUrl(
+          data.user.resume || ""
         );
       } else {
         setProfileMessage(
@@ -195,7 +212,6 @@ function Dashboard({ user }) {
           "Profile updated successfully"
         );
 
-        // Keep latest saved skills in input
         setSkills(
           data.user.skills?.join(", ") || ""
         );
@@ -221,6 +237,100 @@ function Dashboard({ user }) {
   };
 
   // =========================
+  // DAY 16 - UPLOAD RESUME
+  // =========================
+
+  const handleResumeUpload = async () => {
+    if (!resumeFile) {
+      setResumeMessage(
+        "Please select a PDF resume"
+      );
+      return;
+    }
+
+    // Frontend validation
+    if (resumeFile.type !== "application/pdf") {
+      setResumeMessage(
+        "Only PDF files are allowed"
+      );
+      return;
+    }
+
+    // 5 MB limit
+    if (resumeFile.size > 5 * 1024 * 1024) {
+      setResumeMessage(
+        "Resume must be smaller than 5 MB"
+      );
+      return;
+    }
+
+    setResumeLoading(true);
+    setResumeMessage("");
+
+    try {
+      const formData = new FormData();
+
+      formData.append(
+        "resume",
+        resumeFile
+      );
+
+      const response = await fetch(
+        "http://localhost:5000/api/users/profile/resume",
+        {
+          method: "POST",
+
+          credentials: "include",
+
+          body: formData,
+        }
+      );
+
+      const data = await response.json();
+
+      console.log(
+        "Resume upload response:",
+        data
+      );
+
+      if (data.success) {
+        setResumeMessage(
+          "Resume uploaded successfully"
+        );
+
+        setResumeUrl(
+          data.resume || ""
+        );
+
+        setResumeFile(null);
+
+        // Clear file input
+        const fileInput =
+          document.getElementById(
+            "resumeInput"
+          );
+
+        if (fileInput) {
+          fileInput.value = "";
+        }
+      } else {
+        setResumeMessage(
+          data.message ||
+            "Resume upload failed"
+        );
+      }
+    } catch (error) {
+      console.log(error);
+
+      setResumeMessage(
+        "Server error while uploading resume"
+      );
+    } finally {
+      setResumeLoading(false);
+    }
+  };
+
+  // =========================
   // LOGOUT
   // =========================
 
@@ -237,7 +347,9 @@ function Dashboard({ user }) {
       const data = await response.json();
 
       if (data.success) {
-        alert("Logged out successfully");
+        alert(
+          "Logged out successfully"
+        );
 
         window.location.href = "/";
       } else {
@@ -245,6 +357,7 @@ function Dashboard({ user }) {
       }
     } catch (error) {
       console.log(error);
+
       alert("Logout failed");
     }
   };
@@ -297,6 +410,7 @@ function Dashboard({ user }) {
       }
     } catch (error) {
       console.log(error);
+
       alert("Server error");
     }
   };
@@ -495,6 +609,66 @@ function Dashboard({ user }) {
         </form>
       )}
 
+      {/* =========================
+          DAY 16 - RESUME
+      ========================= */}
+
+      <hr />
+
+      <h2>My Resume</h2>
+
+      <p>
+        Upload your resume in PDF format.
+      </p>
+
+      <input
+        id="resumeInput"
+        type="file"
+        accept=".pdf,application/pdf"
+        onChange={(e) => {
+          const file =
+            e.target.files?.[0] || null;
+
+          setResumeFile(file);
+          setResumeMessage("");
+        }}
+      />
+
+      <br />
+      <br />
+
+      <button
+        type="button"
+        onClick={handleResumeUpload}
+        disabled={resumeLoading}
+      >
+        {resumeLoading
+          ? "Uploading..."
+          : "Upload Resume"}
+      </button>
+
+      {resumeMessage && (
+        <p>
+          {resumeMessage}
+        </p>
+      )}
+
+      {resumeUrl && (
+        <p>
+          <strong>
+            Current Resume:
+          </strong>{" "}
+
+          <a
+            href={`http://localhost:5000${resumeUrl}`}
+            target="_blank"
+            rel="noreferrer"
+          >
+            View Resume
+          </a>
+        </p>
+      )}
+
       <hr />
 
       {/* =========================
@@ -526,7 +700,9 @@ function Dashboard({ user }) {
         <p>Loading jobs...</p>
       )}
 
-      {error && <p>{error}</p>}
+      {error && (
+        <p>{error}</p>
+      )}
 
       {!loading &&
         !error &&

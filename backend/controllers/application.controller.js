@@ -1,10 +1,7 @@
 import Application from "../models/application.model.js";
 import Job from "../models/job.model.js";
 
-// ======================================================
-// APPLY FOR JOB
-// ======================================================
-
+// Apply for Job
 export const applyForJob = async (req, res) => {
   try {
     const { jobId } = req.params;
@@ -54,11 +51,7 @@ export const applyForJob = async (req, res) => {
   }
 };
 
-
-// ======================================================
-// GET MY APPLICATIONS - JOB SEEKER
-// ======================================================
-
+// Get My Applications - Student
 export const getMyApplications = async (
   req,
   res
@@ -85,11 +78,7 @@ export const getMyApplications = async (
   }
 };
 
-
-// ======================================================
-// GET APPLICANTS FOR A JOB - RECRUITER
-// ======================================================
-
+// Get Applicants for a Job - Recruiter
 export const getJobApplicants = async (
   req,
   res
@@ -124,9 +113,12 @@ export const getJobApplicants = async (
       })
         .populate(
           "applicant",
-          "name email role"
+          "name email role skills education resume profilePhoto"
         )
-        .populate("job", "title company")
+        .populate(
+          "job",
+          "title company location skills"
+        )
         .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -143,11 +135,7 @@ export const getJobApplicants = async (
   }
 };
 
-
-// ======================================================
-// UPDATE APPLICATION STATUS - RECRUITER
-// ======================================================
-
+// Update Application Status - Recruiter
 export const updateApplicationStatus = async (
   req,
   res
@@ -190,8 +178,8 @@ export const updateApplicationStatus = async (
       });
     }
 
-    // Only the recruiter who created
-    // the job can update the application
+    // Only recruiter who created the job
+    // can update application status
     if (
       application.job.createdBy.toString() !==
       req.user._id.toString()
@@ -213,9 +201,12 @@ export const updateApplicationStatus = async (
       )
         .populate(
           "applicant",
-          "name email role"
+          "name email role skills education resume profilePhoto"
         )
-        .populate("job", "title company");
+        .populate(
+          "job",
+          "title company location skills"
+        );
 
     res.status(200).json({
       success: true,
