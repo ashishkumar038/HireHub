@@ -1,5 +1,7 @@
+
 import Application from "../models/application.model.js";
 import Job from "../models/job.model.js";
+import getSkillMatch from "../utils/skillMatcher.js";
 
 // Apply for Job
 export const applyForJob = async (req, res) => {
@@ -24,8 +26,7 @@ export const applyForJob = async (req, res) => {
     if (existingApplication) {
       return res.status(400).json({
         success: false,
-        message:
-          "You have already applied for this job",
+        message: "You have already applied for this job",
       });
     }
 
@@ -37,8 +38,7 @@ export const applyForJob = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message:
-        "Application submitted successfully",
+      message: "Application submitted successfully",
       application,
     });
   } catch (error) {
@@ -52,17 +52,13 @@ export const applyForJob = async (req, res) => {
 };
 
 // Get My Applications - Student
-export const getMyApplications = async (
-  req,
-  res
-) => {
+export const getMyApplications = async (req, res) => {
   try {
-    const applications =
-      await Application.find({
-        applicant: req.user._id,
-      })
-        .populate("job")
-        .sort({ createdAt: -1 });
+    const applications = await Application.find({
+      applicant: req.user._id,
+    })
+      .populate("job")
+      .sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -79,10 +75,7 @@ export const getMyApplications = async (
 };
 
 // Get Applicants for a Job - Recruiter
-export const getJobApplicants = async (
-  req,
-  res
-) => {
+export const getJobApplicants = async (req, res) => {
   try {
     const { jobId } = req.params;
 
@@ -107,23 +100,42 @@ export const getJobApplicants = async (
       });
     }
 
-    const applications =
-      await Application.find({
-        job: jobId,
-      })
-        .populate(
-          "applicant",
-          "name email role skills education resume profilePhoto"
-        )
-        .populate(
-          "job",
-          "title company location skills"
-        )
-        .sort({ createdAt: -1 });
+    const applications = await Application.find({
+      job: jobId,
+    })
+      .populate(
+        "applicant",
+        "name email role skills education resume profilePhoto"
+      )
+      .populate(
+        "job",
+        "title company location skills"
+      )
+      .sort({ createdAt: -1 });
+
+    // Calculate skill matching for every applicant
+    const applicationsWithSkillMatch =
+      applications.map((application) => {
+        const jobSkills =
+          application.job?.skills || [];
+
+        const candidateSkills =
+          application.applicant?.skills || [];
+
+        const skillMatch = getSkillMatch(
+          jobSkills,
+          candidateSkills
+        );
+
+        return {
+          ...application.toObject(),
+          skillMatch,
+        };
+      });
 
     res.status(200).json({
       success: true,
-      applications,
+      applications: applicationsWithSkillMatch,
     });
   } catch (error) {
     console.log(error);
